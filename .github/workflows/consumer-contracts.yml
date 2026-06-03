@@ -1,0 +1,130 @@
+name: Consumer Contract Tests
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+  PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+
+jobs:
+  # ─── order-service consumer ─────────────────────────────────────────────────
+  order-service-consumer:
+    name: order-service consumer tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: consumers/order-service/package-lock.json
+
+      - name: Install dependencies
+        working-directory: consumers/order-service
+        run: npm ci
+
+      - name: Type check
+        working-directory: consumers/order-service
+        run: npm run typecheck
+
+      - name: Run consumer contract tests
+        working-directory: consumers/order-service
+        run: npm test
+
+      - name: Upload Pact files
+        uses: actions/upload-artifact@v4
+        with:
+          name: order-service-pacts
+          path: pacts/
+          retention-days: 7
+
+      - name: Publish Pacts to broker
+        if: ${{ env.PACT_BROKER_BASE_URL != '' }}
+        env:
+          PACT_CONSUMER_VERSION: ${{ github.sha }}
+          PACT_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: node scripts/publish-pacts.js
+
+  # ─── api-gateway consumer ────────────────────────────────────────────────────
+  api-gateway-consumer:
+    name: api-gateway consumer tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: consumers/api-gateway/package-lock.json
+
+      - name: Install dependencies
+        working-directory: consumers/api-gateway
+        run: npm ci
+
+      - name: Type check
+        working-directory: consumers/api-gateway
+        run: npm run typecheck
+
+      - name: Run consumer contract tests
+        working-directory: consumers/api-gateway
+        run: npm test
+
+      - name: Upload Pact files
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-gateway-pacts
+          path: pacts/
+          retention-days: 7
+
+      - name: Publish Pacts to broker
+        if: ${{ env.PACT_BROKER_BASE_URL != '' }}
+        env:
+          PACT_CONSUMER_VERSION: ${{ github.sha }}
+          PACT_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: node scripts/publish-pacts.js
+
+  # ─── can-i-deploy gate ───────────────────────────────────────────────────────
+  can-i-deploy:
+    name: can-i-deploy gate
+    needs: [order-service-consumer, api-gateway-consumer]
+    runs-on: ubuntu-latest
+    if: ${{ env.PACT_BROKER_BASE_URL != '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: can-i-deploy — order-service
+        run: |
+          npx @pact-foundation/pact-broker can-i-deploy \
+            --pacticipant order-service \
+            --version ${{ github.sha }} \
+            --broker-base-url ${{ env.PACT_BROKER_BASE_URL }} \
+            --broker-token ${{ env.PACT_BROKER_TOKEN }} \
+            --output table
+
+      - name: can-i-deploy — api-gateway
+        run: |
+          npx @pact-foundation/pact-broker can-i-deploy \
+            --pacticipant api-gateway \
+            --version ${{ github.sha }} \
+            --broker-base-url ${{ env.PACT_BROKER_BASE_URL }} \
+            --broker-token ${{ env.PACT_BROKER_TOKEN }} \
+            --output table

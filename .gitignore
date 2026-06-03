@@ -1,0 +1,29 @@
+node_modules/
+dist/
+*.log
+.env
+.env.local
+.env.*.local
+
+# Pact files (generated during tests, published to broker)
+# Only ignore the root-level pacts/ output directory, not src/pacts/ test folders
+/pacts/
+logs/
+.pact/
+
+# Coverage
+coverage/
+.nyc_output/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker volumes
+pact-broker/data/

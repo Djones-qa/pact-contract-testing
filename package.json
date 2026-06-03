@@ -1,0 +1,34 @@
+{
+  "name": "pact-contract-testing",
+  "version": "1.0.0",
+  "description": "Consumer-driven contract testing for microservices using Pact",
+  "private": true,
+  "workspaces": [
+    "consumers/*",
+    "providers/*"
+  ],
+  "scripts": {
+    "test:consumers": "npm run test --workspace=consumers/order-service",
+    "test:providers": "npm run test --workspace=providers/product-service && npm run test --workspace=providers/payment-service && npm run test --workspace=providers/order-service",
+    "test:all": "npm run test:consumers && npm run test:providers",
+    "broker:up": "docker-compose -f pact-broker/docker-compose.yml up -d",
+    "broker:down": "docker-compose -f pact-broker/docker-compose.yml down",
+    "broker:logs": "docker-compose -f pact-broker/docker-compose.yml logs -f",
+    "publish:pacts": "node scripts/publish-pacts.js",
+    "can-i-deploy:order": "npx @pact-foundation/pact-broker can-i-deploy --pacticipant order-service --latest --broker-base-url http://localhost:9292",
+    "can-i-deploy:product": "npx @pact-foundation/pact-broker can-i-deploy --pacticipant product-service --latest --broker-base-url http://localhost:9292",
+    "can-i-deploy:payment": "npx @pact-foundation/pact-broker can-i-deploy --pacticipant payment-service --latest --broker-base-url http://localhost:9292",
+    "lint": "eslint '**/*.ts' --ignore-pattern node_modules",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "eslint": "^8.57.0",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

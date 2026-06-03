@@ -1,0 +1,147 @@
+name: Provider Contract Verification
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+    branches: [main, develop]
+  # Triggered by Pact Broker webhook when a consumer publishes a new Pact
+  repository_dispatch:
+    types:
+      - pact-changed
+
+env:
+  PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+  PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+
+jobs:
+  # ─── product-service provider ────────────────────────────────────────────────
+  product-service-provider:
+    name: product-service provider verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: providers/product-service/package-lock.json
+
+      - name: Install dependencies
+        working-directory: providers/product-service
+        run: npm ci
+
+      - name: Type check
+        working-directory: providers/product-service
+        run: npm run typecheck
+
+      - name: Download Pact files (local run fallback)
+        if: ${{ env.PACT_BROKER_BASE_URL == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: order-service-pacts
+          path: pacts/
+        continue-on-error: true
+
+      - name: Verify provider contracts
+        working-directory: providers/product-service
+        env:
+          PACT_PROVIDER_VERSION: ${{ github.sha }}
+          PACT_PROVIDER_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: npm test
+
+      - name: can-i-deploy — product-service
+        if: ${{ env.PACT_BROKER_BASE_URL != '' }}
+        run: |
+          npx @pact-foundation/pact-broker can-i-deploy \
+            --pacticipant product-service \
+            --version ${{ github.sha }} \
+            --broker-base-url ${{ env.PACT_BROKER_BASE_URL }} \
+            --broker-token ${{ env.PACT_BROKER_TOKEN }} \
+            --output table
+
+  # ─── payment-service provider ────────────────────────────────────────────────
+  payment-service-provider:
+    name: payment-service provider verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: providers/payment-service/package-lock.json
+
+      - name: Install dependencies
+        working-directory: providers/payment-service
+        run: npm ci
+
+      - name: Type check
+        working-directory: providers/payment-service
+        run: npm run typecheck
+
+      - name: Verify provider contracts
+        working-directory: providers/payment-service
+        env:
+          PACT_PROVIDER_VERSION: ${{ github.sha }}
+          PACT_PROVIDER_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: npm test
+
+      - name: can-i-deploy — payment-service
+        if: ${{ env.PACT_BROKER_BASE_URL != '' }}
+        run: |
+          npx @pact-foundation/pact-broker can-i-deploy \
+            --pacticipant payment-service \
+            --version ${{ github.sha }} \
+            --broker-base-url ${{ env.PACT_BROKER_BASE_URL }} \
+            --broker-token ${{ env.PACT_BROKER_TOKEN }} \
+            --output table
+
+  # ─── order-service provider (verifies api-gateway contracts) ─────────────────
+  order-service-provider:
+    name: order-service provider verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: providers/order-service/package-lock.json
+
+      - name: Install dependencies
+        working-directory: providers/order-service
+        run: npm ci
+
+      - name: Type check
+        working-directory: providers/order-service
+        run: npm run typecheck
+
+      - name: Verify provider contracts
+        working-directory: providers/order-service
+        env:
+          PACT_PROVIDER_VERSION: ${{ github.sha }}
+          PACT_PROVIDER_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: npm test
+
+      - name: can-i-deploy — order-service
+        if: ${{ env.PACT_BROKER_BASE_URL != '' }}
+        run: |
+          npx @pact-foundation/pact-broker can-i-deploy \
+            --pacticipant order-service \
+            --version ${{ github.sha }} \
+            --broker-base-url ${{ env.PACT_BROKER_BASE_URL }} \
+            --broker-token ${{ env.PACT_BROKER_TOKEN }} \
+            --output table
