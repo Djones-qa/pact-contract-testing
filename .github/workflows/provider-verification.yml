@@ -13,14 +13,13 @@ on:
     types: [completed]
     branches: [main, develop]
 
-env:
-  PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
-  PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
-
 jobs:
   product-service-provider:
     name: product-service provider verification
     runs-on: ubuntu-latest
+    env:
+      PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+      PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
 
     steps:
       - name: Checkout
@@ -56,18 +55,21 @@ jobs:
         run: npm test
 
       - name: can-i-deploy - product-service
-        if: ${{ secrets.PACT_BROKER_BASE_URL != '' }}
+        if: env.PACT_BROKER_BASE_URL != ''
         run: |
           npx @pact-foundation/pact-broker can-i-deploy \
             --pacticipant product-service \
             --version ${{ github.sha }} \
-            --broker-base-url ${{ secrets.PACT_BROKER_BASE_URL }} \
-            --broker-token ${{ secrets.PACT_BROKER_TOKEN }} \
+            --broker-base-url "$PACT_BROKER_BASE_URL" \
+            --broker-token "$PACT_BROKER_TOKEN" \
             --output table
 
   payment-service-provider:
     name: payment-service provider verification
     runs-on: ubuntu-latest
+    env:
+      PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+      PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
 
     steps:
       - name: Checkout
@@ -103,18 +105,21 @@ jobs:
         run: npm test
 
       - name: can-i-deploy - payment-service
-        if: ${{ secrets.PACT_BROKER_BASE_URL != '' }}
+        if: env.PACT_BROKER_BASE_URL != ''
         run: |
           npx @pact-foundation/pact-broker can-i-deploy \
             --pacticipant payment-service \
             --version ${{ github.sha }} \
-            --broker-base-url ${{ secrets.PACT_BROKER_BASE_URL }} \
-            --broker-token ${{ secrets.PACT_BROKER_TOKEN }} \
+            --broker-base-url "$PACT_BROKER_BASE_URL" \
+            --broker-token "$PACT_BROKER_TOKEN" \
             --output table
 
   order-service-provider:
     name: order-service provider verification
     runs-on: ubuntu-latest
+    env:
+      PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+      PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
 
     steps:
       - name: Checkout
@@ -150,11 +155,11 @@ jobs:
         run: npm test
 
       - name: can-i-deploy - order-service
-        if: ${{ secrets.PACT_BROKER_BASE_URL != '' }}
+        if: env.PACT_BROKER_BASE_URL != ''
         run: |
           npx @pact-foundation/pact-broker can-i-deploy \
             --pacticipant order-service \
             --version ${{ github.sha }} \
-            --broker-base-url ${{ secrets.PACT_BROKER_BASE_URL }} \
-            --broker-token ${{ secrets.PACT_BROKER_TOKEN }} \
+            --broker-base-url "$PACT_BROKER_BASE_URL" \
+            --broker-token "$PACT_BROKER_TOKEN" \
             --output table
