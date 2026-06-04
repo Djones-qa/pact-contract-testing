@@ -51,8 +51,8 @@ describe("order-service provider verification", () => {
 
       ...(USE_BROKER
         ? {
-            pactBrokerUrl: process.env["PACT_BROKER_BASE_URL"],
-            pactBrokerToken: process.env["PACT_BROKER_TOKEN"],
+            pactBrokerUrl: process.env["PACT_BROKER_BASE_URL"] as string,
+            pactBrokerToken: process.env["PACT_BROKER_TOKEN"] as string,
             consumerVersionSelectors: [
               { mainBranch: true },
               { deployedOrReleased: true },

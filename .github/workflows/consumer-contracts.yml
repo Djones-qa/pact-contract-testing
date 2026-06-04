@@ -11,7 +11,6 @@ env:
   PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
 
 jobs:
-  # ─── order-service consumer ─────────────────────────────────────────────────
   order-service-consumer:
     name: order-service consumer tests
     runs-on: ubuntu-latest
@@ -45,13 +44,12 @@ jobs:
           retention-days: 7
 
       - name: Publish Pacts to broker
-        if: ${{ env.PACT_BROKER_BASE_URL != '' }}
+        if: ${{ secrets.PACT_BROKER_BASE_URL != '' }}
         env:
           PACT_CONSUMER_VERSION: ${{ github.sha }}
           PACT_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: node scripts/publish-pacts.js
 
-  # ─── api-gateway consumer ────────────────────────────────────────────────────
   api-gateway-consumer:
     name: api-gateway consumer tests
     runs-on: ubuntu-latest
@@ -85,18 +83,17 @@ jobs:
           retention-days: 7
 
       - name: Publish Pacts to broker
-        if: ${{ env.PACT_BROKER_BASE_URL != '' }}
+        if: ${{ secrets.PACT_BROKER_BASE_URL != '' }}
         env:
           PACT_CONSUMER_VERSION: ${{ github.sha }}
           PACT_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: node scripts/publish-pacts.js
 
-  # ─── can-i-deploy gate ───────────────────────────────────────────────────────
   can-i-deploy:
     name: can-i-deploy gate
     needs: [order-service-consumer, api-gateway-consumer]
     runs-on: ubuntu-latest
-    if: ${{ env.PACT_BROKER_BASE_URL != '' }}
+    if: ${{ secrets.PACT_BROKER_BASE_URL != '' }}
 
     steps:
       - name: Checkout
@@ -107,20 +104,20 @@ jobs:
         with:
           node-version: "20"
 
-      - name: can-i-deploy — order-service
+      - name: can-i-deploy - order-service
         run: |
           npx @pact-foundation/pact-broker can-i-deploy \
             --pacticipant order-service \
             --version ${{ github.sha }} \
-            --broker-base-url ${{ env.PACT_BROKER_BASE_URL }} \
-            --broker-token ${{ env.PACT_BROKER_TOKEN }} \
+            --broker-base-url ${{ secrets.PACT_BROKER_BASE_URL }} \
+            --broker-token ${{ secrets.PACT_BROKER_TOKEN }} \
             --output table
 
-      - name: can-i-deploy — api-gateway
+      - name: can-i-deploy - api-gateway
         run: |
           npx @pact-foundation/pact-broker can-i-deploy \
             --pacticipant api-gateway \
             --version ${{ github.sha }} \
-            --broker-base-url ${{ env.PACT_BROKER_BASE_URL }} \
-            --broker-token ${{ env.PACT_BROKER_TOKEN }} \
+            --broker-base-url ${{ secrets.PACT_BROKER_BASE_URL }} \
+            --broker-token ${{ secrets.PACT_BROKER_TOKEN }} \
             --output table
