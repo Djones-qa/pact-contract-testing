@@ -10,7 +10,7 @@ import { PactV3, MatchersV3, SpecificationVersion } from "@pact-foundation/pact"
 import { PaymentServiceClient } from "../clients/payment-service.client";
 import type { PaymentRequest, PaymentResponse } from "../types";
 
-const { like, integer, decimal, string: matchString } = MatchersV3;
+const { like, decimal, string: matchString } = MatchersV3;
 
 const provider = new PactV3({
   consumer: "order-service",
