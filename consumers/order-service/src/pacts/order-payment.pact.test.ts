@@ -106,7 +106,10 @@ describe("order-service → payment-service contract", () => {
             body: like({
               orderId: matchString("ORD-001"),
               customerId: matchString("CUST-42"),
+              amount: decimal(89.99),
+              currency: matchString("USD"),
               paymentMethod: like({
+                type: matchString("card"),
                 token: matchString("tok_card_declined"),
               }),
             }),
@@ -147,7 +150,14 @@ describe("order-service → payment-service contract", () => {
               Accept: "application/json",
             },
             body: like({
+              orderId: matchString("ORD-001"),
+              customerId: matchString("CUST-42"),
+              amount: decimal(89.99),
               currency: matchString("XYZ"),
+              paymentMethod: like({
+                type: matchString("card"),
+                token: matchString("tok_visa_test"),
+              }),
             }),
           },
           willRespondWith: {
