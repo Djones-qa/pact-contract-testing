@@ -24,12 +24,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
-          cache-dependency-path: consumers/order-service/package-lock.json
 
       - name: Install dependencies
         working-directory: consumers/order-service
-        run: npm ci
+        run: npm install
 
       - name: Type check
         working-directory: consumers/order-service
@@ -66,12 +64,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
-          cache-dependency-path: consumers/api-gateway/package-lock.json
 
       - name: Install dependencies
         working-directory: consumers/api-gateway
-        run: npm ci
+        run: npm install
 
       - name: Type check
         working-directory: consumers/api-gateway

@@ -9,6 +9,11 @@ on:
   repository_dispatch:
     types:
       - pact-changed
+  # Also run after the consumer pipeline completes so pact artifacts are ready
+  workflow_run:
+    workflows: ["Consumer Contract Tests"]
+    types: [completed]
+    branches: [main, develop]
 
 env:
   PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
@@ -28,23 +33,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
-          cache-dependency-path: providers/product-service/package-lock.json
 
       - name: Install dependencies
         working-directory: providers/product-service
-        run: npm ci
+        run: npm install
 
       - name: Type check
         working-directory: providers/product-service
         run: npm run typecheck
 
-      - name: Download Pact files (local run fallback)
-        if: ${{ env.PACT_BROKER_BASE_URL == '' }}
-        uses: actions/download-artifact@v4
+      - name: Download Pact files from consumer pipeline
+        uses: dawidd6/action-download-artifact@v6
         with:
           name: order-service-pacts
           path: pacts/
+          workflow: consumer-contracts.yml
+          if_no_artifact_found: ignore
         continue-on-error: true
 
       - name: Verify provider contracts
@@ -77,16 +81,23 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
-          cache-dependency-path: providers/payment-service/package-lock.json
 
       - name: Install dependencies
         working-directory: providers/payment-service
-        run: npm ci
+        run: npm install
 
       - name: Type check
         working-directory: providers/payment-service
         run: npm run typecheck
+
+      - name: Download Pact files from consumer pipeline
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          name: order-service-pacts
+          path: pacts/
+          workflow: consumer-contracts.yml
+          if_no_artifact_found: ignore
+        continue-on-error: true
 
       - name: Verify provider contracts
         working-directory: providers/payment-service
@@ -118,16 +129,23 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
-          cache-dependency-path: providers/order-service/package-lock.json
 
       - name: Install dependencies
         working-directory: providers/order-service
-        run: npm ci
+        run: npm install
 
       - name: Type check
         working-directory: providers/order-service
         run: npm run typecheck
+
+      - name: Download Pact files from consumer pipeline
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          name: api-gateway-pacts
+          path: pacts/
+          workflow: consumer-contracts.yml
+          if_no_artifact_found: ignore
+        continue-on-error: true
 
       - name: Verify provider contracts
         working-directory: providers/order-service

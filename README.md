@@ -271,4 +271,4 @@ No changes to any test code are required.
 **Darrius Jones**
 
 - GitHub: [@Djones-qa](https://github.com/Djones-qa)
-- LinkedIn: [linkedin.com/in/darrius-jones](https://linkedin.com/in/darrius-jones)
+- LinkedIn: [linkedin.com/in/darrius-jones-28226b350](https://linkedin.com/in/darrius-jones-28226b350)
